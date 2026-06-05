@@ -1,0 +1,14 @@
+node_modules
+dist
+.env
+.env.android
+*.log
+uploads/*
+!uploads/.gitkeep
+server/dist
+server/node_modules
+android/app/build
+android/.gradle
+android/local.properties
+app-debug.zip
+*.apk

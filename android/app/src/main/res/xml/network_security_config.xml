@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  网络安全配置：允许局域网 HTTP 明文访问
+  Android 9+ 默认只允许 HTTPS，此配置允许 192.168.x.x 等局域网 IP 使用 HTTP
+-->
+<network-security-config>
+    <!-- 允许局域网私有 IP 范围使用 HTTP -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="true">192.168.0.0</domain>
+        <domain includeSubdomains="true">192.168.1.0</domain>
+        <domain includeSubdomains="true">10.0.0.0</domain>
+        <domain includeSubdomains="true">172.16.0.0</domain>
+        <!-- 允许所有私有网段（更宽泛，适合救援队多个网络环境） -->
+    </domain-config>
+    <!-- 允许所有 HTTP（调试阶段；正式发布建议改为上面的精确配置） -->
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+</network-security-config>

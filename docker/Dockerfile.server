@@ -1,0 +1,18 @@
+# Build stage - 后端
+FROM node:20-alpine AS server-builder
+WORKDIR /app/server
+COPY server/package*.json ./
+RUN npm ci
+COPY server/tsconfig.json ./
+COPY server/src ./src
+RUN npm run build
+
+# Production stage - 后端
+FROM node:20-alpine AS server
+WORKDIR /app
+COPY --from=server-builder /app/server/dist ./dist
+COPY --from=server-builder /app/server/node_modules ./node_modules
+COPY server/package.json ./
+RUN mkdir -p /app/uploads
+EXPOSE 3000
+CMD ["node", "dist/app.js"]

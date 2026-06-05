@@ -1,0 +1,68 @@
+sequenceDiagram
+    participant Client as 前端客户端
+    participant Server as Socket.IO Server
+    participant DB as MongoDB
+
+    Note over Client,DB: === 连接与全量同步 ===
+    Client->>Server: 建立连接 (携带JWT token)
+    Server->>Server: 验证token，获取userId
+    Server-->>Client: 连接确认
+    Client->>Server: join:warehouse { warehouseId }
+    Server->>Server: socket.join(warehouseId)
+    Client->>Server: sync:request { lastSyncTimestamp }
+    
+    alt 首次连接 (无lastSyncTimestamp)
+        Server->>DB: 查询全部equipments
+        Server->>DB: 查询全部records
+        Server->>DB: 查询settings
+        Server-->>Client: sync:full { equipment, records, settings }
+    else 增量同步 (有lastSyncTimestamp)
+        Server->>DB: 查询updatedAt > lastSyncTimestamp 的equipments
+        Server->>DB: 查询createdAt > lastSyncTimestamp 的records
+        Server-->>Client: sync:incremental { equipment: {created,updated,deleted}, records: {created,deleted}, settings? }
+    end
+
+    Note over Client,DB: === 数据变更广播 ===
+    participant ClientA as 客户端A
+    participant ClientB as 客户端B
+
+    ClientA->>Server: POST /api/equipments (创建装备)
+    Server->>DB: 插入Equipment文档
+    DB-->>Server: 返回新文档
+    Server-->>ClientA: HTTP 201 { code:0, data: Equipment }
+    Server->>Server: Socket.IO 广播到仓库房间
+    Server-->>ClientB: equipment:created { Equipment }
+
+    Note over Client,DB: === 断线重连 ===
+    Client->>Server: 正常连接中...
+    Note over Client,Server: 网络断开 ❌
+    Client->>Client: Socket.IO自动重连中...
+    Note over Client,Server: 网络恢复 ✅
+    Client->>Server: 重新连接成功
+    Client->>Server: sync:request { lastSyncTimestamp }
+    Server->>DB: 查询增量数据
+    DB-->>Server: 返回增量数据
+    Server-->>Client: sync:incremental { 增量数据 }
+
+    Note over Client,DB: === 认证流程 ===
+    participant UserClient as 前端
+    participant Express as Express
+
+    UserClient->>Express: POST /api/auth/register { phone, password, name }
+    Express->>Express: bcrypt.hash(password, 10)
+    Express->>DB: 插入User文档
+    Express->>Express: 生成 accessToken (2h) + refreshToken (7d)
+    Express-->>UserClient: { user, accessToken, refreshToken }
+
+    UserClient->>Express: POST /api/auth/login { phone, password }
+    Express->>DB: 查询User by phone
+    Express->>Express: bcrypt.compare(password, hash)
+    Express->>Express: 生成JWT Token
+    Express-->>UserClient: { user, accessToken, refreshToken }
+
+    Note over UserClient,Express: === Token刷新 ===
+    UserClient->>Express: POST /api/auth/refresh { refreshToken }
+    Express->>DB: 查询User by refreshToken
+    Express->>Express: 验证refreshToken
+    Express->>Express: 生成新Token对
+    Express-->>UserClient: { accessToken, refreshToken }

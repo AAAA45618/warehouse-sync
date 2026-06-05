@@ -1,0 +1,11 @@
+{
+	"appId": "com.jizhourescue.warehouse",
+	"appName": "蓟州蓝天仓库",
+	"webDir": "dist",
+	"server": {},
+	"android": {
+		"allowMixedContent": true,
+		"useLegacyBridge": false
+	},
+	"plugins": {}
+}

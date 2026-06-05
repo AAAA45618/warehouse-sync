@@ -1,0 +1,16 @@
+# Build stage - 前端
+FROM node:20-alpine AS client-builder
+WORKDIR /app
+COPY package*.json ./
+RUN npm ci
+COPY index.html ./
+COPY vite.config.ts ./
+COPY tsconfig.json ./
+COPY src ./src
+RUN npm run build
+
+# Production stage - Nginx
+FROM nginx:alpine
+COPY --from=client-builder /app/dist /usr/share/nginx/html
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

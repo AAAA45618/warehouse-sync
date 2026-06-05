@@ -1,0 +1,141 @@
+classDiagram
+    class User {
+        +ObjectId _id
+        +string phone
+        +string password
+        +string name
+        +string role
+        +string wechatOpenId?
+        +string wechatUnionId?
+        +string refreshToken
+        +Date lastLoginAt
+        +Date createdAt
+        +Date updatedAt
+    }
+
+    class Equipment {
+        +ObjectId _id
+        +string code
+        +string name
+        +string brand
+        +string category
+        +string location
+        +number stock
+        +number minStock
+        +string status
+        +number weight
+        +number volume
+        +string packaging
+        +string inDate
+        +string inOperator
+        +string remark
+        +string imageUrl
+        +string expiryDate
+        +ObjectId createdBy
+        +Date createdAt
+        +Date updatedAt
+    }
+
+    class OperationRecord {
+        +ObjectId _id
+        +string type
+        +ObjectId equipmentId
+        +string equipmentName
+        +number quantity
+        +string operator
+        +ObjectId operatorId?
+        +string reason
+        +string remark
+        +string imageUrl
+        +Date timestamp
+        +Date createdAt
+    }
+
+    class Settings {
+        +ObjectId _id
+        +string key
+        +string warehouseName
+        +string adminName
+        +number alertThreshold
+        +string categories
+        +ObjectId updatedBy?
+        +Date createdAt
+        +Date updatedAt
+    }
+
+    class File {
+        +ObjectId _id
+        +string originalName
+        +string mimeType
+        +number size
+        +string path
+        +ObjectId uploadedBy
+        +Date createdAt
+    }
+
+    class AuthService {
+        +register(phone, password, name) User
+        +login(phone, password) TokenPair
+        +wechatLogin(code) TokenPair
+        +refreshToken(refreshToken) TokenPair
+        +verifyAccessToken(token) AccessTokenPayload
+    }
+
+    class EquipmentService {
+        +list(filter, page, pageSize) PaginatedResult
+        +getById(id) Equipment
+        +create(data, userId) Equipment
+        +update(id, data) Equipment
+        +delete(id) void
+        +outbound(id, data) OperationRecord
+        +damage(id, data) OperationRecord
+        +batchInbound(items, userId) Result
+        +batchOutbound(items) Result
+    }
+
+    class RecordService {
+        +list(filter, page, pageSize) PaginatedResult
+        +create(data) OperationRecord
+        +clearAll() void
+    }
+
+    class SettingsService {
+        +get() Settings
+        +update(data, userId) Settings
+    }
+
+    class FileService {
+        +upload(file, userId) File
+        +getById(id) File
+    }
+
+    class DataService {
+        +export() BackupData
+        +import(data) ImportResult
+    }
+
+    class SyncService {
+        +handleConnection(socket) void
+        +handleSyncRequest(socket, data) void
+        +broadcastEquipmentCreated(warehouseId, equipment) void
+        +broadcastEquipmentUpdated(warehouseId, equipment) void
+        +broadcastEquipmentDeleted(warehouseId, id) void
+        +broadcastRecordCreated(warehouseId, record) void
+        +broadcastSettingsUpdated(warehouseId, settings) void
+    }
+
+    User "1" --> "*" Equipment : creates
+    User "1" --> "*" OperationRecord : operates
+    User "1" --> "*" File : uploads
+    User "1" --> "1" Settings : updates
+    Equipment "1" --> "*" OperationRecord : has
+
+    AuthService --> User : manages
+    EquipmentService --> Equipment : manages
+    EquipmentService --> OperationRecord : creates
+    RecordService --> OperationRecord : manages
+    SettingsService --> Settings : manages
+    FileService --> File : manages
+    SyncService --> EquipmentService : uses
+    SyncService --> RecordService : uses
+    SyncService --> SettingsService : uses
